@@ -129,12 +129,12 @@ export default function Footer({ config }: FooterProps) {
           <p>
             Web desarrollada por{' '}
             <a
-              href="https://www.linkedin.com/in/leandro-trabucco"
+              href="https://www.jlrt-software.com.ar/"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-amber transition-colors"
             >
-              Leandro Trabucco
+              JLRT Software
             </a>
           </p>
         </div>
