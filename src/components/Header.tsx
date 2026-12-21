@@ -73,8 +73,11 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
+          {/* Closes the mobile menu too: the header stays mounted across
+              pages, so without this the menu stayed open over the home page. */}
           <Link
             href="/"
+            onClick={() => setIsMenuOpen(false)}
             className="group flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
           >
             <Image
