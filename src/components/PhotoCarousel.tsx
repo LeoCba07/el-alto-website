@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import Image from 'next/image'
-import { HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineArrowsRightLeft } from 'react-icons/hi2'
+import { HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineArrowsRightLeft, HiOutlineArrowsPointingOut, HiXMark } from 'react-icons/hi2'
 
 export type CarouselPhoto = string | { url: string; alt?: string }
 
@@ -27,6 +27,11 @@ export default function PhotoCarousel({
   const [showSwipeHint, setShowSwipeHint] = useState(true)
   const touchStartX = useRef<number | null>(null)
   const touchEndX = useRef<number | null>(null)
+  // Full-screen view of the current photo. A native modal <dialog> sits above
+  // the fixed header and floating buttons, keeps focus inside and closes on
+  // Escape; it shares currentIndex, so closing lands on the photo last seen.
+  const viewerRef = useRef<HTMLDialogElement>(null)
+  const [viewerOpen, setViewerOpen] = useState(false)
 
   // Hide swipe hint after first interaction or timeout
   useEffect(() => {
@@ -56,14 +61,31 @@ export default function PhotoCarousel({
 
   // Auto-advance
   useEffect(() => {
-    if (validPhotos.length <= 1 || isPaused) return
+    if (validPhotos.length <= 1 || isPaused || viewerOpen) return
 
     const interval = setInterval(() => {
       nextPhoto()
     }, autoPlayInterval)
 
     return () => clearInterval(interval)
-  }, [validPhotos.length, isPaused, autoPlayInterval, nextPhoto])
+  }, [validPhotos.length, isPaused, viewerOpen, autoPlayInterval, nextPhoto])
+
+  // The page behind the viewer shouldn't scroll while it is open.
+  useEffect(() => {
+    if (!viewerOpen) return
+    const root = document.documentElement
+    const previous = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => {
+      root.style.overflow = previous
+    }
+  }, [viewerOpen])
+
+  const openViewer = () => {
+    setShowSwipeHint(false)
+    viewerRef.current?.showModal()
+    setViewerOpen(true)
+  }
 
   // Keyboard navigation
   useEffect(() => {
@@ -130,6 +152,7 @@ export default function PhotoCarousel({
   }
 
   return (
+    <>
     <div
       className={`relative ${aspectRatio} rounded-xl overflow-hidden group`}
       role="region"
@@ -159,6 +182,18 @@ export default function PhotoCarousel({
           />
         </div>
       ))}
+
+      {/* The whole photo opens the full-screen view; the corner icon says so. */}
+      <button
+        type="button"
+        onClick={openViewer}
+        className="absolute inset-0 z-[15] cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+        aria-label="Ver foto en pantalla completa"
+      >
+        <span className="absolute top-3 right-3 w-9 h-9 bg-black/45 rounded-full flex items-center justify-center" aria-hidden="true">
+          <HiOutlineArrowsPointingOut className="w-5 h-5 text-white" />
+        </span>
+      </button>
 
       {validPhotos.length > 1 && (
         <>
@@ -214,5 +249,72 @@ export default function PhotoCarousel({
         </>
       )}
     </div>
+
+    <dialog
+      ref={viewerRef}
+      onClose={() => setViewerOpen(false)}
+      // Escape closes the viewer only; without this it also reached the
+      // chat's window listener and closed the chat open behind it.
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') e.stopPropagation()
+      }}
+      onClick={(e) => {
+        // A tap on the dark area around the photo closes it.
+        if (e.target === e.currentTarget) e.currentTarget.close()
+      }}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      aria-label={`${altPrefix}: fotos en pantalla completa`}
+      className="m-0 p-0 w-screen h-dvh max-w-none max-h-none bg-black text-white open:flex items-center justify-center backdrop:bg-black/80"
+    >
+      {viewerOpen && (
+        <>
+          <div className="relative w-full h-full max-w-6xl max-h-[85dvh] pointer-events-none">
+            <Image
+              src={validPhotos[currentIndex].url}
+              alt={validPhotos[currentIndex].alt || `${altPrefix} - foto ${currentIndex + 1} de ${validPhotos.length}`}
+              fill
+              sizes="100vw"
+              className="object-contain"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => viewerRef.current?.close()}
+            className="absolute top-3 right-3 w-11 h-11 bg-white/15 hover:bg-white/25 rounded-full flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            aria-label="Cerrar"
+          >
+            <HiXMark className="w-6 h-6" />
+          </button>
+
+          {validPhotos.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={prevPhoto}
+                className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 w-11 h-11 bg-white/15 hover:bg-white/25 rounded-full flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                aria-label="Foto anterior"
+              >
+                <HiOutlineChevronLeft className="w-6 h-6" />
+              </button>
+              <button
+                type="button"
+                onClick={nextPhoto}
+                className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 w-11 h-11 bg-white/15 hover:bg-white/25 rounded-full flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                aria-label="Foto siguiente"
+              >
+                <HiOutlineChevronRight className="w-6 h-6" />
+              </button>
+              <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm text-white/80" aria-live="polite">
+                {currentIndex + 1} / {validPhotos.length}
+              </p>
+            </>
+          )}
+        </>
+      )}
+    </dialog>
+    </>
   )
 }

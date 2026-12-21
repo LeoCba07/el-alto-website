@@ -20,7 +20,9 @@ export default function ContactForm({ checkInTime, checkOutTime }: { checkInTime
   const [checkOut, setCheckOut] = useState('')
   const [adults, setAdults] = useState(2)
   const [children, setChildren] = useState(0)
-  const [childrenAges, setChildrenAges] = useState<number[]>([])
+  // null until the guest picks an age: a preset 0 went out as "0 años" for
+  // every child whose age was never touched.
+  const [childrenAges, setChildrenAges] = useState<(number | null)[]>([])
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -28,13 +30,13 @@ export default function ContactForm({ checkInTime, checkOutTime }: { checkInTime
     setChildren(count)
     // Adjust ages array
     if (count > childrenAges.length) {
-      setChildrenAges([...childrenAges, ...Array(count - childrenAges.length).fill(0)])
+      setChildrenAges([...childrenAges, ...Array(count - childrenAges.length).fill(null)])
     } else {
       setChildrenAges(childrenAges.slice(0, count))
     }
   }
 
-  const handleChildAgeChange = (index: number, age: number) => {
+  const handleChildAgeChange = (index: number, age: number | null) => {
     const newAges = [...childrenAges]
     newAges[index] = age
     setChildrenAges(newAges)
@@ -59,6 +61,9 @@ export default function ContactForm({ checkInTime, checkOutTime }: { checkInTime
     }
     if (checkIn && checkOut && new Date(checkIn) >= new Date(checkOut)) {
       newErrors.checkOut = 'La fecha de salida debe ser posterior a la entrada'
+    }
+    if (childrenAges.some((age) => age === null)) {
+      newErrors.childrenAges = 'Indicá la edad de cada menor'
     }
     if (adults < 1) {
       newErrors.adults = 'Debe haber al menos 1 adulto'
@@ -229,10 +234,14 @@ export default function ContactForm({ checkInTime, checkOutTime }: { checkInTime
               <div key={index} className="flex items-center gap-2 bg-white rounded-lg px-3 py-2">
                 <span className="text-sm text-text-medium">Menor {index + 1}:</span>
                 <select
-                  value={age}
-                  onChange={(e) => handleChildAgeChange(index, Number(e.target.value))}
-                  className="px-2 py-1 rounded-lg border border-sand bg-white focus:outline-none focus:ring-2 focus:ring-amber/30 focus:border-amber cursor-pointer"
+                  value={age ?? ''}
+                  onChange={(e) => handleChildAgeChange(index, e.target.value === '' ? null : Number(e.target.value))}
+                  aria-label={`Edad del menor ${index + 1}`}
+                  className={`px-2 py-1 rounded-lg border ${
+                    errors.childrenAges && age === null ? 'border-red-400' : 'border-sand'
+                  } bg-white focus:outline-none focus:ring-2 focus:ring-amber/30 focus:border-amber cursor-pointer`}
                 >
+                  <option value="" disabled>Edad</option>
                   {Array.from({ length: 18 }, (_, i) => (
                     <option key={i} value={i}>
                       {i} {i === 1 ? 'año' : 'años'}
@@ -242,6 +251,9 @@ export default function ContactForm({ checkInTime, checkOutTime }: { checkInTime
               </div>
             ))}
           </div>
+          {errors.childrenAges && (
+            <p role="alert" className="mt-3 text-sm text-red-700">{errors.childrenAges}</p>
+          )}
           <p className="mt-3 text-xs text-text-light">
             Los menores (incluidos bebés) cuentan para la capacidad máxima
           </p>

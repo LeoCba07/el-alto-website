@@ -94,12 +94,25 @@ export default async function ContactoPage() {
         </div>
       </section>
 
-      {/* Main Content: Info first on mobile, then Form */}
+      {/* Main Content: Form first (the hero points to it), then Info */}
       <section className="py-12 md:py-16 bg-cream">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-5 gap-8 lg:gap-12 items-stretch">
-            {/* Check-in/Check-out Info - Shows first on mobile, right side on desktop */}
-            <div className="lg:col-span-2 lg:order-2">
+            {/* Contact Form - first on mobile, left side on desktop */}
+            <div className="lg:col-span-3">
+              <div className="bg-white rounded-2xl p-6 md:p-10 shadow-lg border border-sand h-full">
+                <h2 className="text-xl md:text-2xl font-bold text-text-dark mb-2">
+                  Consultá disponibilidad
+                </h2>
+                <p className="text-text-medium text-sm mb-8">
+                  Te responderemos a la brevedad por WhatsApp
+                </p>
+                <ContactForm checkInTime={checkIn} checkOutTime={checkOut} />
+              </div>
+            </div>
+
+            {/* Check-in/Check-out Info - below the form on mobile, right side on desktop */}
+            <div className="lg:col-span-2">
               <div className="bg-forest-dark text-white rounded-2xl p-6 md:p-8 shadow-xl h-full">
                 <h2 className="text-xl font-bold mb-6 flex items-center gap-3">
                   <span className="w-10 h-10 bg-amber/20 rounded-full flex items-center justify-center">
@@ -207,19 +220,6 @@ export default async function ContactoPage() {
                     <HiOutlineChevronRight className="w-5 h-5 text-amber/70 group-hover:translate-x-1 transition-transform" />
                   </Link>
                 </div>
-              </div>
-            </div>
-
-            {/* Contact Form - Shows second on mobile, left side on desktop */}
-            <div className="lg:col-span-3 lg:order-1">
-              <div className="bg-white rounded-2xl p-6 md:p-10 shadow-lg border border-sand h-full">
-                <h2 className="text-xl md:text-2xl font-bold text-text-dark mb-2">
-                  Consultá disponibilidad
-                </h2>
-                <p className="text-text-medium text-sm mb-8">
-                  Te responderemos a la brevedad por WhatsApp
-                </p>
-                <ContactForm checkInTime={checkIn} checkOutTime={checkOut} />
               </div>
             </div>
           </div>

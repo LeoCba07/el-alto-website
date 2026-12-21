@@ -173,21 +173,25 @@ export default function UnidadesClient({ unidades }: UnidadesClientProps) {
       {/* Unit Type Selector + Gallery */}
       <section className="py-12 md:py-16">
         <div className="max-w-6xl mx-auto px-4">
-          {/* Type Tabs */}
-          <div className="flex flex-wrap justify-center gap-3 mb-10">
+          {/* Type Tabs. On phones the five wrapped one per row into a stack
+              about 250px tall, so a tap changed the unit mostly off-screen.
+              There they share a two-column grid (an odd last tab spans both)
+              and all stay in view; a sideways-scrolling row hid the later
+              tabs. From sm up they wrap as before. */}
+          <div className="grid grid-cols-2 gap-2 mb-6 sm:flex sm:flex-wrap sm:justify-center sm:gap-3 sm:mb-10">
             {unitTypes.map((unit) => {
               const Icon = iconMap[unit.tipo] || HiOutlineHome
               return (
                 <button
                   key={unit.id}
                   onClick={() => handleUnitChange(unit)}
-                  className={`flex items-center gap-2 px-5 py-3 rounded-full font-medium transition-all ${
+                  className={`last:odd:col-span-2 flex items-center justify-center gap-2 px-3 py-2.5 text-sm leading-tight sm:text-base sm:leading-normal sm:px-5 sm:py-3 rounded-2xl sm:rounded-full font-medium transition-all ${
                     activeUnit.id === unit.id
                       ? 'bg-forest-dark text-white shadow-lg'
                       : 'bg-white text-forest-dark border border-sand hover:border-forest hover:shadow-md'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span>{unit.nombre}</span>
                 </button>
               )
