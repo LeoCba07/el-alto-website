@@ -1,37 +1,41 @@
-# 🏔️ Complejo El Alto
+# Complejo El Alto
 
-Website built for a 30-year-old family-run apartment complex in Tanti, Córdoba, Argentina.
+[Visit the site](https://www.complejoelalto.com.ar) · [Project details](https://leandrotrabucco.me/en/projects/el-alto)
 
-🌐 **Live:** [www.complejoelalto.com.ar](https://www.complejoelalto.com.ar)
+At JLRT Software we redesigned the logo, visual identity and website for Complejo El Alto, a family-run resort in Tanti, Córdoba, Argentina. The owners update listings for 12 cabins, along with photos and seasonal rates, in Sanity. They take reservations over WhatsApp.
 
-## The Problem
+<p>
+  <img src="public/screenshots/el-alto-1.jpg" width="49%" alt="Homepage hero">
+  <img src="public/screenshots/el-alto-2.jpg" width="49%" alt="Booking inquiry with dates and guest count">
+  <img src="public/screenshots/el-alto-3.jpg" width="49%" alt="Units page">
+  <img src="public/screenshots/el-alto-4.jpg" width="49%" alt="Prices page">
+</p>
 
-The old WordPress site had placeholder text, spelling errors, and a broken contact flow. 80% of WhatsApp inquiries came in as just "Hola", with no dates and no guest count. That left an already busy owner relying on back-and-forth messaging with many guests at the same time.
+## What changed for guests
 
-## The Solution
+The owners estimated that 80% of WhatsApp inquiries started with just “Hola”. Before they could quote a price, they had to ask when the guests were coming and how many people were staying.
 
-- **Enquiry widget right below the hero.** Guests pick check-in, check-out and guest count, and WhatsApp opens with the message already written. Impossible dates are flagged before anything is sent; with no dates, it still opens WhatsApp with a generic message.
-- **Contact form & chatbot** that collect the same details before handing off to WhatsApp, plus a floating WhatsApp button on every page.
-- **Sanity CMS.** The owner updates prices himself (they change weekly with Argentine inflation), as well as units, homepage videos and the rest of the content.
-- **Prices page** of its own, the most visited part of the old site.
-- **Built for phones first.** Tested in Safari on iOS and Chrome on Android. The hero is sized to the visible screen area, not `100vh`, so nothing sits behind the browser bars.
-- **SEO:** server-rendered content, `LodgingBusiness` and `VideoObject` structured data, and an `llms.txt` so AI assistants read the site without running JavaScript.
-- **Google Analytics 4** tracks visits and conversions: `whatsapp_click`, `chatbot_open`, `chatbot_option`, `video_play`.
+Now guests can pick dates and a guest count right on the homepage. The site checks the dates and opens WhatsApp with a message they can review and send. Guests who are still deciding can start with a simple greeting.
+
+## One bug I caught
+
+With the check-in field empty, guests could set check-out to today or even yesterday and still open WhatsApp. I fixed the validation and added three Playwright tests. Yesterday and today should show an error. Tomorrow should still open WhatsApp, even if the guest hasn’t chosen a check-in date.
+
+[Bug report #21](https://github.com/LeoCba07/el-alto-website/issues/21) · [Fix #24](https://github.com/LeoCba07/el-alto-website/pull/24) · [Three regression tests](https://github.com/LeoCba07/el-alto-website/blob/dac9a6cd97b6b0b8f6bdf99aefc8cb5995b6ff3f/e2e/home-widget.spec.ts#L97-L143)
 
 ## How it works
 
-Every way in ends in WhatsApp. The assistant and the contact form always send a complete enquiry; the widget does when the guest picks dates, and the floating button opens a generic greeting. The owner keeps the content up to date in the Studio, and the site reads it from Sanity.
-
-**Enquiries**
+**Inquiries**
 
 ```mermaid
 flowchart LR
-  guest([Guest]) --> chat[Chat assistant] & form[Contact form] & widget[Enquiry widget] & fab[Floating WhatsApp button]
-  chat & form --> full["Pre-written enquiry<br/>with dates and guests"]
-  widget -->|dates picked| full
+  guest([Guest]) --> chat[Chat assistant] & form[Contact form] & widget[Inquiry widget] & fab[Floating WhatsApp button]
+  chat & form --> full["Pre-written inquiry<br/>with dates and guests"]
+  widget -->|both dates| full
+  widget -->|future check-out only| partial["Inquiry with check-out"]
   widget -->|no dates| generic[Generic greeting]
   fab --> generic
-  full & generic --> wa[WhatsApp] --> owner([Owner])
+  full & partial & generic --> wa[WhatsApp] --> owner([Owner])
 ```
 
 **Content**
@@ -44,35 +48,29 @@ flowchart LR
   site -.->|conversion events| ga[Google Analytics 4]
 ```
 
-## Decisions
+## Design decisions
 
-- **WhatsApp instead of a booking engine.** The owner already takes every reservation over WhatsApp and has no availability system to sync with. The site's job is to make the first message complete, with dates and guest count, not to replace that conversation.
-- **A lean Studio.** Only what the owner actually changes is editable: prices, units, photos, videos and FAQs. Content that never changes lives in code, so there are no dead fields to confuse the owner or drift from what the site shows.
-- **A scripted assistant, not an AI chatbot.** Fixed answers and quick replies, all ending in WhatsApp. The prices and units answers are built from the same Sanity documents as the pages, so they can't contradict them.
-- **Everything in the HTML.** FAQs and unit details are server-rendered, even where they're collapsed on screen, so search engines and AI assistants can read them.
-- **Left out on purpose:** online payments and guest accounts. End-to-end tests cover the main guest flows; everything else is still tested by hand on phones.
+- **Reservations stay on WhatsApp.** The owners already confirm availability there. We kept that conversation and left payments and guest accounts out of the site.
+- **Rates have their own page.** It was the most visited page on the old site. The owners can update seasonal rates in Sanity, and the chat assistant uses the same data as the prices and cabin pages.
+- **The assistant uses quick replies.** Visitors can ask common questions and prepare an inquiry without typing out their travel plans twice.
+- **The layout accounts for mobile browser controls.** The hero fits the visible part of the screen. We checked it in Safari on iOS and Chrome on Android.
+- **Search engines get the content in HTML.** Next.js renders unit details and FAQs on the server, including collapsed sections. The site also provides `LodgingBusiness` and `VideoObject` structured data and an `llms.txt` file.
+- **Analytics track the handoff.** Google Analytics 4 records `whatsapp_click`, `chatbot_open`, `chatbot_option` and `video_play`. A WhatsApp click tells us someone opened the conversation. Only the owners can confirm a booking.
 
 ## Tech Stack
 
 Next.js 16 · TypeScript · Tailwind CSS 4 · Sanity · Vercel · Google Analytics 4 · Playwright
 
-## Screenshots
-
-<p>
-  <img src="public/screenshots/el-alto-1.jpg" width="49%" alt="Homepage hero">
-  <img src="public/screenshots/el-alto-2.jpg" width="49%" alt="Enquiry widget below the hero">
-  <img src="public/screenshots/el-alto-3.jpg" width="49%" alt="Units page">
-  <img src="public/screenshots/el-alto-4.jpg" width="49%" alt="Prices page">
-</p>
-
 ## Setup
+
 ```bash
 git clone https://github.com/LeoCba07/el-alto-website.git
 cd el-alto-website
 npm install
 ```
 
-Create `.env.local`:
+Create `.env.local` with your project settings.
+
 ```env
 NEXT_PUBLIC_SANITY_PROJECT_ID=your_project_id
 NEXT_PUBLIC_SANITY_DATASET=production
@@ -86,6 +84,9 @@ STUDIO_PASS=
 # Only for the scripts below: a Sanity token with write access
 SANITY_API_TOKEN=
 ```
+
+Start the development server.
+
 ```bash
 npm run dev
 ```
@@ -96,14 +97,11 @@ npm run dev
 
 ## Testing
 
-End-to-end tests with [Playwright](https://playwright.dev), run on every PR against a production build of the branch.
+Playwright runs against a production build of each pull request in Chromium, Firefox and WebKit. Dates are relative to the day the tests run.
 
-- **Smoke tests:** every public page loads (200) and shows a heading.
-- **Contact form:** filling it in opens WhatsApp with the guest's name and dates already written. Nothing is ever sent.
-- **Date validation:** past check-in dates, check-out before check-in, same-day stays and a missing check-out are rejected before reaching WhatsApp.
-- **Enquiry widget (home page):** with both dates it opens WhatsApp with the dates and guest count; with no dates, a generic greeting. A past check-in, a check-out on or before check-in, or a check-out on or before today with no check-in shows an error and WhatsApp doesn’t open.
-
-Dates are calculated from today, so the tests don't break as time passes. The tests were also checked to fail when they should, to avoid tests that pass without testing anything.
+- [Smoke tests](e2e/smoke.spec.ts) check the response and heading on each public page.
+- [Contact form tests](e2e/contacto.spec.ts) check date validation and the prepared WhatsApp message without sending it.
+- [Homepage widget tests](e2e/home-widget.spec.ts) cover complete dates, partial dates, invalid stays and the generic greeting.
 
 ```bash
 npx playwright test          # all browsers
@@ -111,6 +109,7 @@ npx playwright test --ui     # interactive mode
 ```
 
 ## Structure
+
 ```
 src/
 ├── app/        # Pages (App Router)
@@ -123,33 +122,33 @@ docs/           # Session logs: what changed, why, and what's left
 
 ## Scripts
 
-Seed scripts (populate Sanity content):
+Use the seed scripts to populate a Sanity dataset.
 
 ```bash
 npm run seed:servicios                                # featured services
 npx tsx scripts/seed-unidades-destacadas.ts           # featured units
 ```
 
-One-off migrations already applied in production (kept for reference), run with `node --env-file=.env.local scripts/<name>.mjs`:
+These migrations have already run in production. The original command was `node --env-file=.env.local scripts/<name>.mjs`.
 
 - `migrate-cabana-to-unidad.mjs` — renamed the `cabana` document type to `unidad`
 - `migrate-chatbot-cabanas-to-unidades.mjs` — updated chatbot keys to match
 - `fix-chatbot-response-text.mjs` — fixed chatbot texts still mentioning "cabañas"
 
-All of them need `SANITY_API_TOKEN` with write access. Create a short-lived token for the job rather than keeping a permanent one in `.env.local`.
+The scripts require a short-lived `SANITY_API_TOKEN` with write access.
 
 ## CMS Content
 
-The owner edits content in Sanity Studio (`/studio`):
+The owners use Sanity Studio (`/studio`) to manage the following content.
 
 - Unit types, descriptions and photos
 - Pricing by season
-- Homepage: hero, featured units panel, featured services and videos (YouTube links)
+- Homepage hero, featured units, services and YouTube videos
 - FAQs and chatbot answers
 - Testimonials
 - Contact info, hours and social links
 
 ---
 
-The code is © [LeoCba07](https://github.com/LeoCba07). All rights reserved; it's shared here as a portfolio piece.
+The code is © [LeoCba07](https://github.com/LeoCba07). All rights reserved. This repository is shared as a portfolio piece.
 The name, content, photos and branding belong to Complejo El Alto.
